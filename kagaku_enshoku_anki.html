@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>炎色反応 暗記プログラム｜江原予備校 GAMBA</title>
+<style>
+:root{--pri:#1b5fa8;--pri-d:#134a85;--pri-l:#e8f1fb;--line:#cfd9e5;--ok:#1e8a4c;--ok-l:#e3f6ea;--ng:#c0392b;--ng-l:#fdeceb;--sub:#5b6b7b;--warn:#fff7d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Meiryo",sans-serif;color:#1d2733;background:#f4f7fb;line-height:1.8;font-size:17px}
+header{background:var(--pri);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:1.2rem}header small{opacity:.85}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);padding:6px}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:.92rem;cursor:pointer}
+nav button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main{max-width:820px;margin:0 auto;padding:14px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.btn{border:0;background:var(--pri);color:#fff;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+.btn.sub{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.opt{border:2px solid var(--line);background:#fff;border-radius:10px;padding:12px 8px;font:inherit;font-size:1.1rem;cursor:pointer}
+.opt:hover{border-color:var(--pri);background:var(--pri-l)}
+.opt.ok{border-color:var(--ok);background:var(--ok-l)}.opt.ng{border-color:var(--ng);background:var(--ng-l)}
+.fb{margin:8px 0;padding:8px 12px;border-radius:8px}.fb.ok{background:var(--ok-l)}.fb.ng{background:var(--ng-l)}
+.sw{display:inline-block;width:1.1em;height:1.1em;border-radius:50%;vertical-align:-.15em;border:1px solid #6663;margin-right:.3em}
+.goro{font-size:1.25rem;line-height:2.3;text-align:center;margin:10px 0}
+.goro .p{display:inline-block;padding:0 4px;border-radius:8px;margin:0 2px;border-bottom:4px solid var(--c)}
+.goro .p small{display:block;font-size:.55em;line-height:1.2;color:var(--sub)}
+.tb{width:100%;border-collapse:collapse}
+.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.tb th{background:var(--pri-l)}
+.tip{background:var(--warn);border-radius:8px;padding:8px 12px;margin:10px 0}
+.flip{min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.5rem;cursor:pointer;text-align:center;border:2px solid var(--line);border-radius:12px}
+.stat{color:var(--sub);font-size:.92rem}
+.big{font-size:2.2rem;font-weight:700;text-align:center;margin:8px 0;color:var(--pri-d)}
+.bar{height:10px;background:#e3e9f0;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+@media(max-width:480px){body{font-size:16px}}
+</style></head><body>
+<header><h1>炎色反応 暗記プログラム</h1><small>江原予備校 GAMBA　／　リチウム・ナトリウム・カリウム・銅・カルシウム・ストロンチウム・バリウム</small></header>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+/* ---- データ ---- */
+var D=[
+ {s:"Li",n:"リチウム",c:"赤",hex:"#e5222e",g:"リア",gk:"リ＝Li　アカ＝赤"},
+ {s:"Na",n:"ナトリウム",c:"黄",hex:"#f7d117",g:"無き",gk:"な＝Na　き＝黄"},
+ {s:"K",n:"カリウム",c:"赤紫",hex:"#b04fb8",g:"K村",gk:"K　むら＝紫（赤紫）"},
+ {s:"Cu",n:"銅",c:"青緑",hex:"#10a89a",g:"動力",gk:"どう＝銅　りょく＝緑（青緑）"},
+ {s:"Ca",n:"カルシウム",c:"橙赤",hex:"#f0661a",g:"借りようと",gk:"か＝Ca　と＝橙（橙赤）"},
+ {s:"Sr",n:"ストロンチウム",c:"紅",hex:"#b8002f",g:"するも くれない",gk:"す＝Sr　くれない＝紅（深い赤）"},
+ {s:"Ba",n:"バリウム",c:"黄緑",hex:"#8fc31f",g:"馬力",gk:"ば＝Ba　りょく＝緑（黄緑）"}
+];
+var COLS=["赤","黄","赤紫","青緑","橙赤","紅","黄緑"];
+var SALT=[["食塩水（塩化ナトリウム）","Na"],["塩化リチウム水溶液","Li"],["塩化カリウム水溶液","K"],["塩化銅（Ⅱ）水溶液","Cu"],["塩化カルシウム水溶液","Ca"],["塩化ストロンチウム水溶液","Sr"],["塩化バリウム水溶液","Ba"]];
+function by(s){ for(var i=0;i<D.length;i++) if(D[i].s===s) return D[i]; }
+function sw(d){ return '<span class="sw" style="background:'+d.hex+'"></span>'; }
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+var KEY="gamba_enshoku_anki_v1", ST={best:0,plays:0};
+try{ var r=localStorage.getItem(KEY); if(r) ST=JSON.parse(r); }catch(e){}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){} }
+/* ---- 問題づくり ---- */
+function opt4(ans,pool){ var o=[ans]; shuffle(pool).forEach(function(x){ if(o.length<4&&o.indexOf(x)<0) o.push(x); }); return shuffle(o); }
+function mk(kind){
+  var d=rnd(D),q,ans,opts,ex;
+  if(kind==="c2e"){ q='炎色が <b>'+sw(d)+d.c+'</b> の元素は？'; ans=d.s+'（'+d.n+'）'; opts=opt4(ans,D.map(function(x){return x.s+'（'+x.n+'）';})); ex=d.s+'は'+d.c+'。語呂：「'+d.g+'」→ '+d.gk+'。'; }
+  else if(kind==="e2c"){ q='<b>'+d.s+'（'+d.n+'）</b> の炎色反応の色は？'; ans=d.c; opts=opt4(ans,COLS); ex=d.s+'は'+d.c+'。語呂：「'+d.g+'」→ '+d.gk+'。'; }
+  else if(kind==="goro"){ q='語呂「<b>'+d.g+'</b>」が表す元素と色は？'; ans=d.s+'：'+d.c; opts=opt4(ans,D.map(function(x){return x.s+'：'+x.c;})); ex='「'+d.g+'」は '+d.gk+' で、'+d.s+'：'+d.c+'です。'; }
+  else if(kind==="salt"){ var s=rnd(SALT); d=by(s[1]); q='<b>'+s[0]+'</b> を白金線につけて炎に入れると、炎の色は？'; ans=d.c; opts=opt4(ans,COLS); ex='金属の元素が'+d.s+'なので、'+d.c+'色です（塩の種類ではなく、元素で決まります）。'; }
+  else { /* nashi */
+    var ok=["Be","Mg"], q0=rnd(ok); q='次のうち、炎色反応を<b>示さない</b>元素はどれですか。'; var ns=shuffle(["Li","Na","K","Ca","Sr","Ba","Cu"]).slice(0,3); ans=q0; opts=shuffle(ns.concat([q0])); ex='同じ2族でも、BeとMgは炎色反応を示しません（Ca・Sr・Baは示します）。';
+  }
+  return {k:kind,q:q,ans:ans,opts:opts,ex:ex};
+}
+/* ---- 画面 ---- */
+var modes=[["goro","① 暗記法"],["card","② 一覧と見分け方"],["c2e","③ 色→元素"],["e2c","④ 元素→色"],["gq","⑤ 語呂クイズ"],["test","⑥ 総合テスト"]];
+var mode="goro",quiz=null;
+function nav(){ document.getElementById("nav").innerHTML=modes.map(function(m){return '<button class="'+(m[0]===mode?'on':'')+'" onclick="go(\''+m[0]+'\')">'+m[1]+'</button>';}).join(""); }
+function go(m){ mode=m; quiz=null; nav(); render(); window.scrollTo(0,0); }
+function render(){ var M=document.getElementById("main"); if(mode==="goro") M.innerHTML=rGoro(); else if(mode==="card") M.innerHTML=rCard(); else startQ(); }
+function rGoro(){
+  var h='<div class="card"><h2 style="margin:0 0 6px">語呂合わせ</h2><div class="goro">';
+  var seq=[["リア","Li"],["無き","Na"],["K村","K"],["動力","Cu"],["借りようと","Ca"],["するも くれない","Sr"],["馬力","Ba"]];
+  h+='<div style="font-size:1.5rem;font-weight:700;color:var(--pri-d)">リヤカー無きK村　動力　借りようとするも　くれない馬力</div></div>';
+  h+='<div class="goro">'+seq.map(function(p){var d=by(p[1]);return '<span class="p" style="--c:'+d.hex+'">'+p[0]+'<small>'+d.s+'：'+d.c+'</small></span>';}).join("")+'</div>';
+  h+='<p class="stat">語呂は、「リヤカー無き」で Li・Na、「K村」で K、「動力」で Cu、「借りようと」で Ca、「するも くれない」で Sr、「馬力」で Ba と、この順に出てきます。下の線の色が、炎の色です。</p></div>';
+  h+='<div class="card"><h3 style="margin:0">ひとつずつ、意味を確かめよう</h3><table class="tb"><tr><th>語呂</th><th>元素</th><th>炎の色</th><th>覚え方</th></tr>'+D.map(function(d){return '<tr><td>'+d.g+'</td><td><b>'+d.s+'</b><br><small>'+d.n+'</small></td><td>'+sw(d)+d.c+'</td><td style="text-align:left;font-size:.92rem">'+d.gk+'</td></tr>';}).join("")+'</table></div>';
+  h+='<div class="tip"><b>ここがコツ：</b>赤っぽい色は3つあります。<b>Li＝赤</b>、<b>Sr＝紅（深い赤、「くれない」）</b>、<b>Ca＝橙赤（オレンジっぽい赤、「と」＝橙）</b>。「くれない」が出てくる Sr、「橙」の「と」が入っている借りようと＝Ca と覚えると、区別できます。</div>';
+  h+='<div class="tip"><b>もうひとつ：</b>同じ2族でも、<b>BeとMgは炎色反応を示しません</b>。示すのは Ca・Sr・Ba だけです。</div>';
+  h+='<div class="card"><b>実験のしかた：</b>白金線を、塩酸で洗って炎に入れ、炎の色がつかなくなるまでくりかえします。次に、調べたい水溶液をつけて、ガスバーナーの<b>外炎</b>に入れます。色は、<b>塩の種類ではなく、金属の元素</b>で決まります（食塩水も、炭酸ナトリウム水溶液も、黄色）。</div>';
+  h+='<div class="row"><button class="btn" onclick="go(\'c2e\')">問題に挑戦</button></div>';
+  return h;
+}
+function rCard(){
+  var h='<div class="card"><h2 style="margin:0">カード（タップでうら返す）</h2><p class="stat">元素を見て、色を思い出してから、タップしてください。</p><div id="fc"></div><div class="row"><button class="btn sub" onclick="nx(-1)">もどる</button><button class="btn" onclick="nx(1)">つぎへ</button><span class="stat" id="fn"></span></div></div>';
+  setTimeout(function(){ ci=0; face=0; fcShow(); },0); return h;
+}
+var ci=0,face=0;
+function fcShow(){ var d=D[ci],el=document.getElementById("fc"); if(!el) return; el.innerHTML='<div class="flip" onclick="face=1-face;fcShow()">'+(face?('<div style="font-size:2.4rem">'+sw(d)+'<b>'+d.c+'</b></div><div style="font-size:1rem;margin-top:8px">語呂：「'+d.g+'」<br>'+d.gk+'</div>'):('<div style="font-size:3rem;font-weight:700">'+d.s+'</div><div style="font-size:1.1rem">'+d.n+'</div><div class="stat" style="margin-top:8px">タップして、色を見る</div>'))+'</div>'; document.getElementById("fn").textContent=(ci+1)+' / '+D.length; }
+function nx(n){ ci=(ci+n+D.length)%D.length; face=0; fcShow(); }
+/* ---- クイズ ---- */
+function startQ(){
+  var kinds={c2e:["c2e"],e2c:["e2c"],gq:["goro"],test:["c2e","e2c","goro","salt","nashi"]}[mode];
+  var n=(mode==="test")?10:10, qs=[]; for(var i=0;i<n;i++) qs.push(mk(mode==="test"?kinds[i%kinds.length]:kinds[0]));
+  if(mode==="test") qs=shuffle(qs);
+  quiz={qs:qs,ok:0,wrong:[],ans:[]}; qShow();
+}
+function qShow(){
+  var M=document.getElementById("main"),Q=quiz; Q.ans=[]; Q.ok=0; Q.wrong=[];
+  M.innerHTML='<div class="card"><div class="stat" id="qst">全'+Q.qs.length+'問です。すべて答えると、結果が出ます。　正解 0 / '+Q.qs.length+'</div></div>'+
+   Q.qs.map(function(q,qi){return '<div class="card" id="qq'+qi+'"><div class="stat">問 '+(qi+1)+'</div><p style="font-size:1.15rem;margin:8px 0 12px">'+q.q+'</p><div class="opts">'+q.opts.map(function(o,k){return '<button class="opt" onclick="pick('+qi+','+k+')">'+o+'</button>';}).join("")+'</div><div class="fbk"></div></div>';}).join("")+'<div id="qres"></div>';
+}
+function pick(qi,k){
+  var Q=quiz; if(Q.ans[qi]!==undefined) return; Q.ans[qi]=k;
+  var q=Q.qs[qi], box=document.getElementById("qq"+qi), bs=box.querySelectorAll(".opt"), good=(q.opts[k]===q.ans0||q.opts[k]===q.ans);
+  bs.forEach(function(b,j){ if(q.opts[j]===q.ans) b.classList.add("ok"); else if(j===k) b.classList.add("ng"); });
+  if(good) Q.ok++; else Q.wrong.push(q);
+  box.querySelector(".fbk").innerHTML='<div class="fb '+(good?'ok':'ng')+'"><b>'+(good?'正解です！':'ざんねん。正解は「'+q.ans+'」です。')+'</b><br>'+q.ex+'</div>';
+  if(good) hanabuki(good&&false?70:28);
+  var cnt=Q.ans.filter(function(x){return x!==undefined;}).length;
+  document.getElementById("qst").textContent='全'+Q.qs.length+'問です。　答えた '+cnt+' / '+Q.qs.length+'　正解 '+Q.ok;
+  if(cnt===Q.qs.length) qResult();
+}
+function qResult(){
+  var Q=quiz, pct=Math.round(Q.ok*100/Q.qs.length);
+  if(mode==="test"){ST.plays++; if(Q.ok>ST.best)ST.best=Q.ok; save();}
+  document.getElementById("qres").innerHTML='<div class="card"><h2 style="margin:0">結果</h2><div class="big">'+Q.ok+' / '+Q.qs.length+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><p>'+(Q.ok>=9?'すばらしい！ほぼ完ぺきです。':Q.ok>=8?'合格です！あと少しで満点です。':'もう一度、①暗記法を見てから、挑戦しましょう。')+'</p>'+(mode==="test"?'<p class="stat">これまでの最高：'+ST.best+' / 10　（'+ST.plays+'回目）</p>':'')+(Q.wrong.length?'<h3>まちがえた問題</h3>'+Q.wrong.map(function(w){return '<div class="fb ng">'+w.q+'<br>正解：<b>'+w.ans+'</b><br><small>'+w.ex+'</small></div>';}).join(""):'')+'<div class="row"><button class="btn" onclick="go(\''+mode+'\')">もう一度</button><button class="btn sub" onclick="go(\'goro\')">暗記法にもどる</button></div></div>';
+  if(Q.ok>=Q.qs.length) hanabuki(110);
+  document.getElementById("qres").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function hanabuki(n){var d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9999;overflow:hidden';document.body.appendChild(d);
+ if(!document.getElementById('hbst')){var st=document.createElement('style');st.id='hbst';st.textContent='@keyframes hbf{0%{transform:translate(0,-8vh) rotate(0)}100%{transform:translate(var(--dx),110vh) rotate(var(--r))}}';document.head.appendChild(st);}
+ var cs=['#f8b4c8','#fbd0dc','#ff8fb1','#ffd6e0','#f9c5d1','#ffe3ea','#ffcf6b','#a8e0a0'];
+ for(var i=0;i<(n||70);i++){var p=document.createElement('i'),sz=8+Math.random()*10;p.style.cssText='position:absolute;top:0;left:'+(Math.random()*100)+'%;width:'+sz+'px;height:'+(sz*0.75)+'px;background:'+cs[i%cs.length]+';border-radius:70% 0 70% 0;opacity:.9;--dx:'+((Math.random()-0.5)*160)+'px;--r:'+(360+Math.random()*720)+'deg;animation:hbf '+(3+Math.random()*2.5)+'s '+(Math.random()*1.2)+'s ease-in forwards';d.appendChild(p);}
+ setTimeout(function(){d.remove();},6500);}
+nav(); render();
+</script></body></html>
