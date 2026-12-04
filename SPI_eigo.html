@@ -66,6 +66,11 @@ table.v td.w{font-weight:bold;white-space:nowrap}
 .voice{font-size:.8rem;color:#777}
 .kw{border-bottom:2px solid var(--warn);background:#fff4d6;border-radius:3px;padding:0 2px;cursor:pointer}
 .kw:hover{background:#ffe7a8}
+.wrongov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+.wrongbox{position:relative;background:#fff;border:2px solid var(--main);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:16px 18px;width:min(96vw,520px);max-height:86vh;display:flex;flex-direction:column}
+.wrongbox h3{margin:0 24px 4px 0;color:var(--main-d)}
+.wrongbox .kwx{position:absolute;top:4px;right:12px;font-size:1.5rem;color:#888;cursor:pointer}
+.wrongscroll{overflow:auto;margin-top:8px}
 .kwpop{position:fixed;z-index:50;background:#fff;border:2px solid var(--main);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:12px 16px 12px;max-width:min(92vw,330px);min-width:230px}
 .kwpop .kwx{position:absolute;top:2px;right:10px;font-size:1.3rem;color:#888;cursor:pointer}
 .kwpop .kwb{font-size:1.25rem;font-weight:bold;color:var(--main-d)}
@@ -425,8 +430,8 @@ function buildPattern(p,pi){
 }
 
 function buildNav(){
-  nav.innerHTML=PATTERNS.map((p,i)=>`<button data-p="${i}" class="${i===current?"on":""}">${p.name}<span class="dot ${prog[p.id]?"done":""}"></span></button>`).join("")+`<button data-p="v" class="${current==="v"?"on":""}">📖 単語一覧</button><button data-p="d" class="${current==="d"?"on":""}">🎯 単語ドリル</button><button data-p="k" class="${current==="k"?"on":""}">🔖 覚える単語</button>`;
-  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{const p=b.dataset.p;show(p==="v"||p==="d"||p==="k"?p:+p)});
+  nav.innerHTML=PATTERNS.map((p,i)=>`<button data-p="${i}" class="${i===current?"on":""}">${p.name}<span class="dot ${prog[p.id]?"done":""}"></span></button>`).join("")+`<button data-p="v" class="${current==="v"?"on":""}">📖 単語一覧</button><button data-p="d" class="${current==="d"?"on":""}">🎯 単語ドリル</button><button data-p="k" class="${current==="k"?"on":""}">🔖 覚える単語</button><button data-p="w" class="${current==="w"?"on":""}">🔁 まちがい復習${wrongCount()?"（"+wrongCount()+"）":""}</button>`;
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{const p=b.dataset.p;show(p==="v"||p==="d"||p==="k"||p==="w"?p:+p)});
 }
 
 function show(i){
@@ -437,6 +442,7 @@ function show(i){
   if(i==="v"){document.getElementById("patV").classList.add("show");renderVocab();}
   else if(i==="d"){document.getElementById("patD").classList.add("show");renderDrillHead();}
   else if(i==="k"){document.getElementById("patK").classList.add("show");renderK();}
+  else if(i==="w"){document.getElementById("patW").classList.add("show");renderW();}
   else{document.getElementById("pat"+i).classList.add("show");setupCheck(i);}
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -856,7 +862,7 @@ function genQ(cat,seed){
     const pool=ALLW.filter(x=>!forb.has(x)&&!ds.includes(x)&&!synOf(correct).has(x));
     ds=ds.concat(pick(pool,4-ds.length));
     const m=mkOpts(correct,ds);
-    return {stem:w,sub:"最初の単語と最も近い意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`${esc(w)}（${esc(MEAN[lc(w)]||"")}）の同意語は ${esc(correct)} です。<br>${meansHTML(m.opts)}`};
+    return {words:[w,correct],stem:w,sub:"最初の単語と最も近い意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`${esc(w)}（${esc(MEAN[lc(w)]||"")}）の同意語は ${esc(correct)} です。<br>${meansHTML(m.opts)}`};
   }
   if(cat==="ant"){
     const p=ANT[seed], flip=Math.random()<0.5;
@@ -866,12 +872,12 @@ function genQ(cat,seed){
     const pool=ALLW.filter(x=>!forb.has(x)&&!ds.includes(x));
     ds=ds.concat(pick(pool,4-ds.length));
     const m=mkOpts(b,ds);
-    return {stem:a,sub:"最初の単語と反対の意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`${esc(a)}（${esc(MEAN[lc(a)]||"")}）の反対は ${esc(b)}（${esc(MEAN[lc(b)]||"")}）です。<br>${meansHTML(m.opts)}`};
+    return {words:[a,b],stem:a,sub:"最初の単語と反対の意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`${esc(a)}（${esc(MEAN[lc(a)]||"")}）の反対は ${esc(b)}（${esc(MEAN[lc(b)]||"")}）です。<br>${meansHTML(m.opts)}`};
   }
   const e=ENG[seed];
   const ds=pick(ENG.filter((x,i)=>i!==seed).map(x=>x[0]),4);
   const m=mkOpts(e[0],ds);
-  return {stem:e[2],sub:"この説明に最も近い意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`答えは ${esc(e[0])}（${esc(e[1])}）です。<br>${meansHTML(m.opts)}`};
+  return {words:[e[0]],stem:e[2],sub:"この説明に最も近い意味の語を選びなさい。",opts:m.opts,ans:m.ans,ex:`答えは ${esc(e[0])}（${esc(e[1])}）です。<br>${meansHTML(m.opts)}`};
 }
 function buildDrill(){
   return `<section class="pat" id="patD"><div class="card"><h2>単語ドリル（10問・毎回ちがう問題）</h2>
@@ -891,7 +897,7 @@ function startDrill(){
   let c=candidates(dCat);
   if(c.length<1){document.getElementById("dBody").innerHTML=`<div class="card">出せる項目がありません。「覚えた」のチェックを外すか、条件を変えてください。</div>`;return;}
   const seeds=pick(c,Math.min(10,c.length));
-  drill={cat:dCat,qs:seeds.map(s=>genQ(dCat,s)),done:0,ok:0,wrong:[]};
+  drill={cat:dCat,qs:seeds.map(s=>genQ(dCat,s)),done:0,ok:0,wrong:[],ww:[]};
   const body=document.getElementById("dBody");
   body.innerHTML=`<div class="card"><h2>${CATS[dCat]}ドリル</h2><div class="mini">${drill.qs[0].sub}</div>`+drill.qs.map((q,i)=>{
     return `<div class="q" data-i="${i}"><div class="stem"><span class="qn">${i+1}</span>${esc(q.stem)}${spk(q.stem)}</div>${drill.cat==="eng"?defBlock(q.stem):""}<div class="opts ${q.opts.some(t=>t.length>22)?"long":""}">`+q.opts.map((t,k)=>`<button class="opt" data-k="${k}">${L[k]}　${esc(t)}${spk(t)}</button>`).join("")+`</div><div class="ex"></div></div>`;
@@ -905,9 +911,10 @@ function startDrill(){
       const ex=div.querySelector(".ex");
       ex.innerHTML=`<span class="r ${k===q.ans?"ok":"ng"}">${k===q.ans?"正解です！":"ざんねん。正解は "+L[q.ans]+" です。"}</span><br>${q.ex}`;
       ex.classList.add("show");if(k===q.ans)confetti(btn);
-      drill.done++;if(k===q.ans)drill.ok++;else drill.wrong.push(q.stem);
+      drill.done++;if(k===q.ans)drill.ok++;else{drill.wrong.push(q.stem);(q.words||[]).forEach(w=>{addWrong(w);drill.ww.push(w);});}
       const sc=document.getElementById("dScore");
       sc.textContent=drill.done<drill.qs.length?`${drill.done} / ${drill.qs.length} 問 解答済み`:`結果：${drill.ok} / ${drill.qs.length} 問正解`+(drill.ok===drill.qs.length?"　全問正解です！":"　まちがえた問題の解説をもう一度読んで、もう一度挑戦しましょう。");
+      if(drill.done===drill.qs.length&&drill.ww.length)setTimeout(()=>openWrongPop([...new Set(drill.ww)],"今回まちがえた単語"),700);
     });
   });
   body.scrollIntoView({behavior:"smooth"});
@@ -1007,7 +1014,7 @@ function startKQuiz(){
     const o=shuffle([correct,...ds]);
     return {w,opts:o,ans:o.indexOf(correct)};
   });
-  let done=0,ok=0;
+  let done=0,ok=0;const kww=[];
   body.innerHTML=`<div class="card"><h2>意味を選ぶクイズ</h2><div class="mini">英単語の意味を、4つの中から選びなさい。</div>`+qs.map((q,i)=>`<div class="q" data-i="${i}"><div class="stem"><span class="qn">${i+1}</span>${esc(q.w)}${spk(q.w)}</div><div class="opts long">`+q.opts.map((t,k)=>`<button class="opt" data-k="${k}">${L[k]}　${esc(t)}</button>`).join("")+`</div><div class="ex"></div></div>`).join("")+`<div class="score" id="kScore"></div><div style="margin-top:8px"><button class="main" id="kAgain">もう一度（別の順番で）</button></div></div>`;
   body.querySelectorAll(".q").forEach(div=>{
     const q=qs[+div.dataset.i];
@@ -1018,7 +1025,8 @@ function startKQuiz(){
       const ex=div.querySelector(".ex");
       ex.innerHTML=`<span class="r ${k===q.ans?"ok":"ng"}">${k===q.ans?"正解です！":"ざんねん。正解は "+L[q.ans]+" です。"}</span><br>${esc(q.w)} ＝ ${esc(q.opts[q.ans])}`;
       ex.classList.add("show");if(k===q.ans)confetti(btn);
-      done++;if(k===q.ans)ok++;
+      done++;if(k===q.ans)ok++;else{addWrong(q.w,kws[q.w]);kww.push(q.w);}
+      if(done===qs.length&&kww.length)setTimeout(()=>openWrongPop([...new Set(kww)],"今回まちがえた単語"),700);
       document.getElementById("kScore").textContent=done<qs.length?`${done} / ${qs.length} 問 解答済み`:`結果：${ok} / ${qs.length} 問正解`;
     });
   });
@@ -1026,8 +1034,91 @@ function startKQuiz(){
   body.scrollIntoView({behavior:"smooth"});
 }
 
+/* ===== まちがえた単語の自動復習 ===== */
+const WKEY="gamba_spi_eng_wrong";
+function loadWrong(){try{return JSON.parse(localStorage.getItem(WKEY)||"{}")}catch(e){return {}}}
+let wrongs=loadWrong();
+function saveWrong(){try{localStorage.setItem(WKEY,JSON.stringify(wrongs))}catch(e){}}
+function wrongCount(){return Object.keys(wrongs).length;}
+function meaningOf(w){return MEAN[lc(w)]||KWALL[w]||kws[w]||wrongs[w]||"";}
+function addWrong(w,m){
+  if(!w)return;
+  const key=lc(w);
+  wrongs[key]=m||meaningOf(w)||wrongs[key]||"";
+  saveWrong();buildNav();
+}
+function wrongTable(keys,withDel){
+  return `<table class="v"><tr><th style="width:56px">音声</th><th>英語</th><th>意味</th>${withDel?'<th style="width:60px">削除</th>':""}</tr>`+
+   keys.map(k=>`<tr><td>${spk(k)}</td><td class="w">${esc(k)}</td><td>${esc(wrongs[k]||meaningOf(k))}</td>${withDel?`<td><button class="sub" data-wdel="${esc(k)}">削除</button></td>`:""}</tr>`).join("")+`</table>`;
+}
+let wrongPopEl=null;
+function closeWrongPop(){if(wrongPopEl){wrongPopEl.remove();wrongPopEl=null;}}
+function openWrongPop(keys,title){
+  closeWrongPop();closePop();
+  keys=keys.map(lc).filter(k=>wrongs[k]!==undefined);
+  if(!keys.length)return;
+  const ov=document.createElement("div");ov.className="wrongov";
+  ov.innerHTML=`<div class="wrongbox"><div class="kwx" data-x="1">×</div><h3>${esc(title||"まちがえた単語")}（${keys.length}語）</h3>
+   <div class="mini">発音と意味をたしかめましょう。この単語は「まちがい復習」に自動で入りました。</div>
+   <div class="wrongscroll">${wrongTable(keys,false)}</div>
+   <div class="kwbtn" style="margin-top:10px"><button class="main" data-act="review">この単語で復習クイズ</button> <button class="sub" data-act="close">あとで</button></div></div>`;
+  ov.addEventListener("click",e=>{
+    if(e.target===ov||e.target.dataset.x||e.target.dataset.act==="close"){closeWrongPop();return;}
+    if(e.target.dataset.act==="review"){closeWrongPop();show("w");startWQuiz(keys);}
+  });
+  document.body.appendChild(ov);wrongPopEl=ov;
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeWrongPop();});
+function buildWSec(){
+  return `<section class="pat" id="patW"><div class="card"><h2>まちがい復習（まちがえた単語）</h2>
+  <p>ドリルや意味クイズでまちがえた単語が、自動でここに入ります。意味を選ぶ4択クイズで正解すると、リストから消えていきます。</p>
+  <div id="wList"></div>
+  <div style="margin-top:10px"><button class="main" id="wStart">復習クイズを始める</button> <button class="sub" id="wPop">一覧をポップで見る</button></div></div><div id="wBody"></div></section>`;
+}
+function renderW(){
+  const keys=Object.keys(wrongs);
+  document.getElementById("wList").innerHTML=keys.length?wrongTable(keys,true):`<div class="mini">まちがえた単語はありません。すばらしいです！ドリルや意味クイズでまちがえると、ここに入ります。</div>`;
+  document.querySelectorAll("#wList button[data-wdel]").forEach(b=>b.onclick=()=>{delete wrongs[b.dataset.wdel];saveWrong();buildNav();renderW();});
+  document.getElementById("wStart").onclick=()=>startWQuiz();
+  document.getElementById("wPop").onclick=()=>openWrongPop(Object.keys(wrongs),"まちがえた単語の一覧");
+  document.getElementById("wBody").innerHTML="";
+}
+function startWQuiz(only){
+  const all=Object.keys(wrongs), body=document.getElementById("wBody");
+  const keys=(only&&only.length?only.filter(k=>wrongs[k]!==undefined):all);
+  if(!keys.length){body.innerHTML=`<div class="card">復習する単語はありません。</div>`;return;}
+  const seeds=pick(keys,Math.min(10,keys.length));
+  const pool=[...new Set([...Object.values(MEAN),...Object.values(KWALL)])].filter(Boolean);
+  const qs=seeds.map(w=>{
+    const correct=wrongs[w]||meaningOf(w);
+    const ds=pick(pool.filter(m=>m!==correct),3);
+    const o=shuffle([correct,...ds]);
+    return {w,opts:o,ans:o.indexOf(correct)};
+  });
+  let done=0,ok=0;
+  body.innerHTML=`<div class="card"><h2>復習クイズ（意味を選ぶ）</h2><div class="mini">英単語の意味を、4つの中から選びなさい。正解した単語はリストから消えます。</div>`+qs.map((q,i)=>`<div class="q" data-i="${i}"><div class="stem"><span class="qn">${i+1}</span>${esc(q.w)}${spk(q.w)}</div><div class="opts long">`+q.opts.map((t,k)=>`<button class="opt" data-k="${k}">${L[k]}　${esc(t)}</button>`).join("")+`</div><div class="ex"></div></div>`).join("")+`<div class="score" id="wScore"></div><div style="margin-top:8px"><button class="main" id="wAgain">もう一度（のこりの単語で）</button></div></div>`;
+  body.querySelectorAll(".q").forEach(div=>{
+    const q=qs[+div.dataset.i];
+    div.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
+      if(div.dataset.done)return;div.dataset.done="1";
+      const k=+btn.dataset.k;
+      div.querySelectorAll(".opt").forEach(b=>{b.classList.add("locked");const bi=+b.dataset.k;if(bi===q.ans)b.classList.add("ok");else if(bi===k)b.classList.add("ng");});
+      const ex=div.querySelector(".ex");
+      const good=k===q.ans;
+      ex.innerHTML=`<span class="r ${good?"ok":"ng"}">${good?"正解です！この単語は復習リストから消えました。":"ざんねん。正解は "+L[q.ans]+" です。もう一度復習しましょう。"}</span><br>${esc(q.w)} ＝ ${esc(q.opts[q.ans])}`;
+      ex.classList.add("show");
+      if(good){confetti(btn);delete wrongs[q.w];saveWrong();buildNav();}
+      done++;if(good)ok++;
+      document.getElementById("wScore").textContent=done<qs.length?`${done} / ${qs.length} 問 解答済み`:`結果：${ok} / ${qs.length} 問正解`+(wrongCount()?`（のこり ${wrongCount()} 語）`:"　まちがい単語はぜんぶ復習できました！");
+    });
+  });
+  document.getElementById("wAgain").onclick=()=>{if(wrongCount()){renderListOnly();startWQuiz();}else{renderW();}};
+  body.scrollIntoView({behavior:"smooth"});
+}
+function renderListOnly(){const keys=Object.keys(wrongs);document.getElementById("wList").innerHTML=keys.length?wrongTable(keys,true):"";document.querySelectorAll("#wList button[data-wdel]").forEach(b=>b.onclick=()=>{delete wrongs[b.dataset.wdel];saveWrong();buildNav();renderListOnly();});}
+
 /* ===== 起動 ===== */
-main.innerHTML=PATTERNS.map(buildPattern).join("")+buildVocab()+buildDrill()+buildKSec();
+main.innerHTML=PATTERNS.map(buildPattern).join("")+buildVocab()+buildDrill()+buildKSec()+buildWSec();
 PATTERNS.forEach((p,i)=>attachInstant(i));
 show(0);
 </script>
